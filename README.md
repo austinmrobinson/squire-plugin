@@ -9,11 +9,11 @@ Squire is your OSRS companion: an AI in your RuneLite sidebar that knows your ac
 ## Features
 
 - **Chat that knows your account**: progression advice for mains, ironmen and hardcores, checked against your actual requirements
-- **Your plan**: a roadmap of checkpoints (Barrows gloves, Fire cape, your first raid...) that Squire builds with you and ticks off as you play, on your Home page
+- **Your plan**: a roadmap of checkpoints (Barrows gloves, Fire cape, your first raid...) that Squire builds with you and ticks off as you play, on your Now page
 - **Gear you can act on**: setups shown like the game's equipment screen, with DPS; click a slot to try your other items, then copy it to Inventory Setups
 - **Session reviews**: "watch my Gauntlet run" and Squire observes it silently, then Squire debriefs you afterwards with specific fixes. Nothing is shown during play
 - **Boss setups**: inventory setups, Bank Tags tabs and Ground Markers to import into those plugins
-- **Progress and activity**: your account rank, time played, XP and kills over any period, and your personal best history with the gear you wore, with one-click questions for Squire on every card
+- **Account and activity**: your account rank, time played, XP and kills over any period, and your personal best history with the gear you wore, with one-click questions for Squire on every card
 - **Memory**: Squire remembers your goals, preferences and decisions between chats; see or forget them in Settings, Memory
 - **In-game chat**: type `::squire <question>` or press Ctrl+B to ask from the chatbox
 - **Use it in other AI apps**: connect Claude, ChatGPT, Cursor or any MCP client from Settings, Connect an AI app
@@ -23,24 +23,24 @@ Squire is your OSRS companion: an AI in your RuneLite sidebar that knows your ac
 ## Screenshots
 
 <p>
-<img src="screenshots/2-home.png" width="240" alt="Home">
+<img src="screenshots/2-home.png" width="240" alt="Now">
 <img src="screenshots/3-chat.png" width="240" alt="Chat">
 <img src="screenshots/4-gear-card.png" width="240" alt="A gear setup with DPS">
 </p>
 <p>
-<img src="screenshots/5-progress.png" width="240" alt="Progress">
+<img src="screenshots/5-progress.png" width="240" alt="Account">
 <img src="screenshots/6-boss.png" width="240" alt="A boss over time">
 <img src="screenshots/7-activity.png" width="240" alt="Activity">
 </p>
 <p>
 <img src="screenshots/9-plan.png" width="240" alt="A plan">
-<img src="screenshots/1-welcome.png" width="240" alt="Turning Squire on">
+<img src="screenshots/1-welcome.png" width="240" alt="Continue">
 <img src="screenshots/8-settings.png" width="240" alt="Settings: keys, connected apps, memory and your data">
 </p>
 
 ## Data and privacy
 
-Nothing is sent until you press **Turn on Squire**. After that the plugin sends the following to the Squire server:
+Nothing is sent until you press **Continue**. After that the plugin sends the following to the Squire server:
 
 - your character name and progress (levels, quests, diaries, combat achievements, collection log, kill counts)
 - your bank, inventory, equipment and notable loot
