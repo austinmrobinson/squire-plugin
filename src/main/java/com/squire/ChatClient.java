@@ -383,12 +383,12 @@ class ChatClient
 		}
 		catch (HttpError e)
 		{
-			if (e.status == 409 && System.currentTimeMillis() < deadline && (e.getMessage() == null || !e.getMessage().contains("session_not_active")))
+			if (e.status == 409 && System.currentTimeMillis() < deadline && (e.body == null || !e.body.contains("session_not_active")))
 			{
 				// session_not_ready: the durable inbox is still starting
 				return false;
 			}
-			if (e.status == 404 || e.status == 410 || (e.status == 409 && e.getMessage() != null && e.getMessage().contains("session_not_active")))
+			if (e.status == 404 || e.status == 410 || (e.status == 409 && e.body != null && e.body.contains("session_not_active")))
 			{
 				// Session expired, ended or was reset: start a new one with this message (and the recap)
 				sessionId = null;
@@ -572,6 +572,7 @@ class ChatClient
 			String text = bodyText(response);
 			if (!response.isSuccessful())
 			{
+				log.warn("Squire chat HTTP {}: {}", response.code(), text);
 				throw new HttpError(response.code(), text);
 			}
 			return gson.fromJson(text, JsonObject.class);
@@ -596,7 +597,7 @@ class ChatClient
 		HttpUrl base = HttpUrl.parse(endpoint.get().trim());
 		if (base == null)
 		{
-			throw new IllegalStateException("Set the server URL in the Squire settings");
+			throw new IllegalStateException("The server URL isn't valid. Check Advanced settings.");
 		}
 		return base.newBuilder().addPathSegments(path).build();
 	}
@@ -610,11 +611,13 @@ class ChatClient
 	static class HttpError extends IOException
 	{
 		final int status;
+		final String body;
 
 		HttpError(int status, String body)
 		{
-			super(status == 401 ? "Not authorized; turn Squire on again from its Home page" : "Server returned " + status + ": " + body);
+			super(PlayerCopy.chatHttpError(status, body));
 			this.status = status;
+			this.body = body == null ? "" : body;
 		}
 	}
 }

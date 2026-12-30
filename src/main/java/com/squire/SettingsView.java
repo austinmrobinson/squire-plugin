@@ -385,7 +385,7 @@ class SettingsView extends javax.swing.JPanel
 		if (personalKey)
 		{
 			data.add(HomeView.divider());
-			data.add(row("Remove your AI Gateway key", null, "Go back to the free daily messages", onRemoveKey));
+			data.add(row("Remove your Vercel AI Gateway key", null, "Stop using the Gateway key saved in RuneLite's plugin config", onRemoveKey));
 		}
 		list.add(ChatComponents.place(data, Align.FILL, 6));
 

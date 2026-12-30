@@ -135,6 +135,7 @@ class WelcomeView extends JPanel
 		private final Wrapped title = new Wrapped("Welcome to Squire", Color.WHITE, true);
 		private final Wrapped intro = new Wrapped("Answers from your own stats, bank and quests, checked against the wiki "
 			+ "and a DPS calculator.", ChatComponents.MUTED, true);
+		private final Wrapped chatAccess = new Wrapped(PlayerCopy.WELCOME_CHAT, ChatComponents.MUTED, true);
 		private final Callout[] callouts = {
 			new Callout("sync", "Sync your data",
 				"Your stats, bank and quests sync to Squire's server."),
@@ -149,9 +150,11 @@ class WelcomeView extends JPanel
 			setOpaque(false);
 			title.setFont(FontManager.getRunescapeBoldFont().deriveFont(18f));
 			intro.setFont(FontManager.getRunescapeFont());
+			chatAccess.setFont(FontManager.getRunescapeFont());
 			add(scene);
 			add(title);
 			add(intro);
+			add(chatAccess);
 			for (Callout c : callouts)
 			{
 				add(c);
@@ -210,7 +213,13 @@ class WelcomeView extends JPanel
 			{
 				intro.setBounds(SIDE, y, tw, ih);
 			}
-			y += ih + 24;
+			y += ih + 12;
+			int ah = chatAccess.heightForWidth(tw);
+			if (place)
+			{
+				chatAccess.setBounds(SIDE, y, tw, ah);
+			}
+			y += ah + 24;
 			int cw = w - CALLOUT_SIDE * 2;
 			for (int i = 0; i < callouts.length; i++)
 			{

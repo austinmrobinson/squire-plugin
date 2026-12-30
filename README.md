@@ -2,7 +2,7 @@
 
 # Squire
 
-> **Squire is in beta.** Chat on Squire's own models is invite-only while it's tested; everything else (syncing, your plan, progress, activity, gear) works for everyone, and you can chat right away with your own Anthropic, OpenAI, xAI or Google API key. Found a bug or have an idea? Open an issue on this repository, or join the [Discord](https://discord.gg/BJ8ydfP9CT).
+> **Squire is in beta.** Chat on Squire's own models is invite-only while it's tested; everything else (syncing, your plan, progress, activity, gear) works for everyone. To chat in the plugin, add your own Anthropic, OpenAI, xAI or Google API key, or connect Claude, ChatGPT and other apps over MCP. Found a bug or have an idea? Open an issue on this repository, or join the [Discord](https://discord.gg/BJ8ydfP9CT).
 
 Squire is your OSRS companion: an AI in your RuneLite sidebar that knows your account, ready to help you gear up and prepare like a good squire should. Ask what to do next, how to gear for a boss, what a DPS upgrade is worth, or where to get an item, and get answers based on your real levels, quests, diaries, bank and gear.
 
@@ -17,7 +17,7 @@ Squire is your OSRS companion: an AI in your RuneLite sidebar that knows your ac
 - **Memory**: Squire remembers your goals, preferences and decisions between chats; see or forget them in Settings, Memory
 - **In-game chat**: type `::squire <question>` or press Ctrl+B to ask from the chatbox
 - **Use it in other AI apps**: connect Claude, ChatGPT, Cursor or any MCP client from Settings, Connect an AI app
-- **Your choice of model**: Squire's free models, or your own Anthropic, OpenAI, xAI or Google key
+- **Your choice of model**: your own Anthropic, OpenAI, xAI or Google key, or Squire's models (invite-only for now)
 - **Your data, your call**: choose what's synced and hide items in Settings, What's synced; delete everything any time
 
 ## Screenshots
@@ -52,9 +52,9 @@ It never sends your password, other players' information or your chat with other
 
 Squire gives advice; it does not play the game for you, type into your chatbox or give live boss mechanics.
 
-## Free tier and your own key
+## Chat and your own key
 
-Everyone gets a number of free messages a day on Squire's models. For unlimited use, add your own API key in **Settings → Your AI keys** (Anthropic, OpenAI, xAI or Google): every model your key can use appears at the top of the model list, and chats on it are billed to your account with that provider. A [Vercel AI Gateway](https://vercel.com/ai-gateway) key in the plugin's configuration also works. Keys are sent once, stored encrypted on the server and never shown again.
+Squire works without AI: your synced plan, progress, activity and gear still work. Chat on Squire's own models is invite-only for now. To chat in the plugin, add your own API key in **Settings → Your AI keys** (Anthropic, OpenAI, xAI or Google): every model your key can use appears at the top of the model list, and chats on it are billed to your account with that provider. You can also connect Claude, ChatGPT, Cursor or any MCP client from **Settings → Connect an AI app**. A [Vercel AI Gateway](https://vercel.com/ai-gateway) key in RuneLite's plugin config, under **Your AI keys**, also works. Keys are sent once, stored encrypted on the server and never shown again. To ask for invite access, join the [Discord](https://discord.gg/BJ8ydfP9CT).
 
 ## Server
 

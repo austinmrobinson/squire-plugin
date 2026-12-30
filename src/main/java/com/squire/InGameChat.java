@@ -104,7 +104,7 @@ class InGameChat
 					public void error(String message)
 					{
 						thinking = false;
-						print(ColorUtil.wrapWithColorTag("Squire: ", NAME) + ColorUtil.wrapWithColorTag(Text.escapeJagex(message), MUTED));
+						print(ColorUtil.wrapWithColorTag("Squire: ", NAME) + ColorUtil.wrapWithColorTag(Text.escapeJagex(PlayerCopy.forChatbox(message)), MUTED));
 					}
 				}));
 			if (view.isBusy())
