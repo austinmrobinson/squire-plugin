@@ -451,8 +451,9 @@ public class PanelPreview
 				render(sidebar, new File(out, "2-conversation.png"));
 
 				chat.endAssistant();
-				chat.addError("Server returned 500: something went wrong");
-				render(sidebar, new File(out, "3-error.png"));
+				chat.addError("Squire's chat is in private beta. Enter an invite code in Squire's settings (Beta access), or add your own API key "
+					+ "(Anthropic, OpenAI, xAI or Google) under Your AI keys to chat now.");
+				renderSized(sidebar, new File(out, "3-error.png"), SquireSidebar.DEFAULT_WIDTH, 900);
 
 				chat.newChat();
 				chat.addUser("glyphs");

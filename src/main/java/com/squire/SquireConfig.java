@@ -20,6 +20,13 @@ public interface SquireConfig extends Config
 	)
 	String inGameSection = "inGame";
 
+	@ConfigSection(
+		name = "Your AI keys",
+		description = "Optional keys for chatting in the plugin. Anthropic, OpenAI, xAI and Google keys go in Squire's Settings panel.",
+		position = 15
+	)
+	String keysSection = "keys";
+
 	/** What the Ask Squire shortcut does. */
 	enum AskShortcut
 	{
@@ -125,12 +132,12 @@ public interface SquireConfig extends Config
 
 	@ConfigItem(
 		keyName = "gatewayKey",
-		name = "Your AI Gateway key",
-		description = "Optional: your own Vercel AI Gateway key for unlimited chat (the free tier has a daily limit). "
-			+ "It's sent to the server once, stored encrypted there, and cleared from here.",
+		name = "Vercel AI Gateway key",
+		description = "Optional. Lets you chat without an invite. Sent to the server once, stored encrypted there, then cleared from here. "
+			+ "Anthropic, OpenAI, xAI and Google keys go in Settings, Your AI keys, in the Squire panel.",
 		secret = true,
-		position = 14,
-		section = inGameSection
+		position = 16,
+		section = keysSection
 	)
 	default String gatewayKey()
 	{

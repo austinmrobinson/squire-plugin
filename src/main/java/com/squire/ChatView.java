@@ -64,6 +64,7 @@ import net.runelite.client.util.Filepath;
  */
 class ChatView extends JPanel
 {
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ChatView.class);
 	static final String AUTO_MODEL = "auto";
 	private static final String[] SUGGESTIONS = {
 		"What's my best ranged setup right now?",
@@ -1144,7 +1145,8 @@ class ChatView extends JPanel
 			@Override
 			public void onError(String message)
 			{
-				SwingUtilities.invokeLater(() -> addError(friendlyError(message)));
+				log.warn("Squire chat error: {}", message);
+				SwingUtilities.invokeLater(() -> addError(message));
 			}
 
 			@Override
@@ -1344,6 +1346,7 @@ class ChatView extends JPanel
 
 	void addError(String message)
 	{
+		message = PlayerCopy.chatError(message);
 		com.google.gson.JsonObject turn = new com.google.gson.JsonObject();
 		turn.addProperty("role", "error");
 		turn.addProperty("text", message);
@@ -1373,7 +1376,7 @@ class ChatView extends JPanel
 	{
 		list.remove(typing);
 		Bubble bubble = new Bubble(ChatComponents.ERROR_BG, new Color(0xFFB4B4), false, true, Bubble.MESSAGE_PAD).minHeight(Bubble.MESSAGE_MIN_HEIGHT);
-		bubble.setHtml(MarkdownLite.escape(message));
+		bubble.setHtml(MarkdownLite.toHtml(message == null ? "" : message));
 		list.add(ChatComponents.place(bubble, Align.RIGHT, 8));
 	}
 
@@ -1435,7 +1438,12 @@ class ChatView extends JPanel
 		list.repaint();
 		if (atBottom)
 		{
-			SwingUtilities.invokeLater(() -> bar.setValue(bar.getMaximum()));
+			Runnable pin = () -> bar.setValue(bar.getMaximum());
+			if (SwingUtilities.isEventDispatchThread())
+			{
+				pin.run();
+			}
+			SwingUtilities.invokeLater(pin);
 		}
 	}
 
@@ -1446,19 +1454,6 @@ class ChatView extends JPanel
 		label.setForeground(ChatComponents.MUTED);
 		label.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0));
 		return label;
-	}
-
-	private static String friendlyError(String message)
-	{
-		if (message != null && message.contains("model connection is unavailable"))
-		{
-			return "The server has no model credentials. Add AI_GATEWAY_API_KEY to server/.env.local (or deploy to Vercel) and restart it.";
-		}
-		if (message != null && message.contains("Free tier users do not have access"))
-		{
-			return "Your AI Gateway account is on the free tier, which can't use this model. Pick another model, or add credits in Vercel.";
-		}
-		return message == null || message.isBlank() ? "Something went wrong." : message;
 	}
 
 	/** Full-width row between grooved dividers: animated dots plus what Squire is doing. */

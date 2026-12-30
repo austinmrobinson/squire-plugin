@@ -1187,7 +1187,7 @@ public class SquirePlugin extends Plugin
 			}
 			if (!isConfigured())
 			{
-				panel.setStatus("Set the server URL and ingest token in the plugin settings first.");
+				panel.setStatus(PlayerCopy.SYNC_NOT_ON);
 				return;
 			}
 			synchronized (lock)
@@ -2951,7 +2951,7 @@ public class SquirePlugin extends Plugin
 		accountApi.setGatewayKey(key, r ->
 		{
 			configManager.setConfiguration(SquireConfig.GROUP, "gatewayKey", "");
-			panel.setStatus(r.error == null ? "Your AI Gateway key is saved: chat is unlimited." : "Couldn't save your key: " + r.error);
+			panel.setStatus(r.error == null ? "Your Vercel AI Gateway key is saved: chat is unlimited." : "Couldn't save your key: " + r.error);
 			refreshUsage();
 		});
 	}
@@ -3011,7 +3011,7 @@ public class SquirePlugin extends Plugin
 					else
 					{
 						log.warn("Squire: server returned {}", response.code());
-						panel.setStatus("Server returned " + response.code() + (response.code() == 401 ? " (check your ingest token)" : ""));
+						panel.setStatus(PlayerCopy.syncHttpError(response.code()));
 						if (response.code() >= 500)
 						{
 							requeue(payload);

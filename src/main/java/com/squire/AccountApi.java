@@ -357,7 +357,11 @@ class AccountApi
 					}
 					else
 					{
-						String error = json != null && json.has("error") ? json.get("error").getAsString() : "Server returned " + response.code() + ".";
+						String error = json != null && json.has("error") ? json.get("error").getAsString() : PlayerCopy.syncHttpError(response.code());
+						if ("unauthorized".equals(error))
+						{
+							error = PlayerCopy.SYNC_SIGNED_OUT;
+						}
 						callback.accept(new Result(null, error, response.code()));
 					}
 				}
@@ -433,7 +437,7 @@ class AccountApi
 					}
 					else if (!response.isSuccessful() || body == null)
 					{
-						callback.accept(new Result(null, "Server returned " + response.code() + ".", response.code()));
+						callback.accept(new Result(null, PlayerCopy.syncHttpError(response.code()), response.code()));
 					}
 					else
 					{
