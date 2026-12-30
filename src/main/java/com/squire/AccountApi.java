@@ -25,11 +25,19 @@ class AccountApi
 	{
 		final JsonObject json;
 		final String error;
+		/** HTTP status, or 0 when the request never got a reply. */
+		final int status;
 
 		private Result(JsonObject json, String error)
 		{
+			this(json, error, json != null ? 200 : 0);
+		}
+
+		private Result(JsonObject json, String error, int status)
+		{
 			this.json = json;
 			this.error = error;
+			this.status = status;
 		}
 	}
 
@@ -46,6 +54,15 @@ class AccountApi
 		this.endpoint = endpoint;
 		this.token = token;
 		this.accountName = accountName;
+	}
+
+	/**
+	 * Combined Home payload: overview, today's activity, now, prompts and plan.
+	 * Older servers return 404; the caller then falls back to the separate endpoints.
+	 */
+	void sidebar(Consumer<Result> callback)
+	{
+		get("api/sidebar", Map.of("tz", ZoneId.systemDefault().getId()), callback);
 	}
 
 	/** Progression summary. Calls back on an OkHttp thread. */
@@ -336,12 +353,12 @@ class AccountApi
 					JsonObject json = text.isEmpty() ? null : gson.fromJson(text, JsonObject.class);
 					if (response.isSuccessful())
 					{
-						callback.accept(new Result(json, null));
+						callback.accept(new Result(json, null, response.code()));
 					}
 					else
 					{
 						String error = json != null && json.has("error") ? json.get("error").getAsString() : "Server returned " + response.code() + ".";
-						callback.accept(new Result(null, error));
+						callback.accept(new Result(null, error, response.code()));
 					}
 				}
 				catch (IOException | RuntimeException e)
@@ -407,20 +424,20 @@ class AccountApi
 					ResponseBody body = response.body();
 					if (response.code() == 401)
 					{
-						callback.accept(new Result(null, "The server didn't recognise this install. Turn Squire off and on again in settings."));
+						callback.accept(new Result(null, "The server didn't recognise this install. Turn Squire off and on again in settings.", 401));
 					}
 					else if (response.code() == 404)
 					{
 						// The server says why (e.g. no account synced yet); a 404 without a reason means the page is newer than the server
-						callback.accept(new Result(null, notFoundReason(body)));
+						callback.accept(new Result(null, notFoundReason(body), 404));
 					}
 					else if (!response.isSuccessful() || body == null)
 					{
-						callback.accept(new Result(null, "Server returned " + response.code() + "."));
+						callback.accept(new Result(null, "Server returned " + response.code() + ".", response.code()));
 					}
 					else
 					{
-						callback.accept(new Result(gson.fromJson(body.string(), JsonObject.class), null));
+						callback.accept(new Result(gson.fromJson(body.string(), JsonObject.class), null, response.code()));
 					}
 				}
 				catch (RuntimeException e)
