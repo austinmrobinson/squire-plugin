@@ -58,7 +58,7 @@ Squire works without AI: your synced plan, progress, activity and gear still wor
 
 ## Server
 
-The server (Next.js, Postgres, the agent and its tools) is at https://github.com/austinmrobinson/squire, with architecture docs in its README.
+The plugin talks to Squire's server. If you've got a question about it, ask on the [Discord](https://discord.gg/BJ8ydfP9CT).
 
 ## Credits
 
