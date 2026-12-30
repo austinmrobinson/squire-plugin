@@ -104,6 +104,12 @@ class SquireSidebar extends PluginPanel
 	private int panelWidth;
 	private final IntConsumer onWidthChosen;
 	private boolean gripActive;
+	/** True while this panel is the selected sidebar tab. */
+	private boolean panelActive;
+	/** A sync changed Home data while the panel was closed. */
+	private boolean dataDirty;
+	private final JPanel communityBannerHolder = new JPanel(new BorderLayout());
+	private Runnable onCommunityBannerDismissed = () -> {};
 
 	/**
 	 * Home is built from a factory because its cards navigate within this sidebar.
@@ -237,10 +243,13 @@ class SquireSidebar extends PluginPanel
 			show(Page.CHAT);
 		});
 		chatMenuButton.addActionListener(e -> showChatMenu());
-		// The nav bar, and under it the "Observing" bar while Squire observes a session for review
+		// Community invite, the nav bar, and under them the "Observing" bar while Squire observes a session
+		communityBannerHolder.setOpaque(false);
 		north.setOpaque(false);
-		north.add(nav, BorderLayout.NORTH);
+		north.add(communityBannerHolder, BorderLayout.NORTH);
+		north.add(nav, BorderLayout.CENTER);
 		add(north, BorderLayout.NORTH);
+		add(CommunityLinks.footer(), BorderLayout.SOUTH);
 
 		body.setOpaque(false);
 		body.add(home, Page.HOME.name());
@@ -299,6 +308,7 @@ class SquireSidebar extends PluginPanel
 				nav.setTitle(sessions.current().title());
 			}
 		});
+		setCommunityBanner(true, () -> {});
 		show(Page.HOME);
 	}
 
@@ -499,6 +509,11 @@ class SquireSidebar extends PluginPanel
 		else if (next == Page.HOME)
 		{
 			home.onShown();
+			if (panelActive && (dataDirty || home.stale()))
+			{
+				dataDirty = false;
+				home.refresh();
+			}
 		}
 		else if (next == Page.PLAN)
 		{
@@ -791,9 +806,34 @@ class SquireSidebar extends PluginPanel
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
 	}
 
+	/**
+	 * After a successful ingest: reload only if the panel is open. Returns true when a reload started,
+	 * so the plugin can bump its last-refresh clock.
+	 */
+	boolean refreshAfterSync(boolean notable, boolean changed, long now, long lastRefreshAt)
+	{
+		if (!panelActive)
+		{
+			dataDirty |= notable || changed;
+			return false;
+		}
+		if (!SyncPolicy.refreshAfterSync(true, notable, changed, now, lastRefreshAt))
+		{
+			return false;
+		}
+		refreshData();
+		return true;
+	}
+
 	/** Refetch what Home and the open page show (e.g. after a sync). */
 	void refreshData()
 	{
+		if (!panelActive)
+		{
+			dataDirty = true;
+			return;
+		}
+		dataDirty = false;
 		home.refresh();
 		if (page == Page.ACTIVITY)
 		{
@@ -811,6 +851,23 @@ class SquireSidebar extends PluginPanel
 		{
 			boss.refresh();
 		}
+	}
+
+	/** Show or hide the Discord/GitHub invite. Dismiss is remembered by the plugin config. */
+	void setCommunityBanner(boolean visible, Runnable onDismiss)
+	{
+		onCommunityBannerDismissed = onDismiss == null ? () -> {} : onDismiss;
+		communityBannerHolder.removeAll();
+		if (visible)
+		{
+			communityBannerHolder.add(CommunityLinks.banner(() ->
+			{
+				onCommunityBannerDismissed.run();
+				setCommunityBanner(false, onCommunityBannerDismissed);
+			}));
+		}
+		communityBannerHolder.revalidate();
+		communityBannerHolder.repaint();
 	}
 
 	HomeView home()
@@ -974,6 +1031,7 @@ class SquireSidebar extends PluginPanel
 	@Override
 	public void onActivate()
 	{
+		panelActive = true;
 		if (page == Page.CHAT)
 		{
 			sessions.current().focusInput();
@@ -982,5 +1040,15 @@ class SquireSidebar extends PluginPanel
 		{
 			home.onShown();
 		}
+		if (dataDirty || home.stale())
+		{
+			refreshData();
+		}
+	}
+
+	@Override
+	public void onDeactivate()
+	{
+		panelActive = false;
 	}
 }

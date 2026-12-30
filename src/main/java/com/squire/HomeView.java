@@ -82,7 +82,7 @@ class HomeView extends JPanel
 		void openProfile();
 	}
 
-	private static final long REFRESH_AFTER_MS = 60_000;
+	private static final long REFRESH_AFTER_MS = SyncPolicy.HOME_STALE_MS;
 	private static final String[] FALLBACK_PROMPTS = {
 		"What should I work on next?", "What's my best gear for each style?", "Make me some money",
 	};
@@ -106,6 +106,10 @@ class HomeView extends JPanel
 	private final java.util.Set<String> asked = new java.util.HashSet<>();
 	private java.awt.image.BufferedImage chathead;
 	private long lastFetch;
+	/** After a 404 that isn't "no account yet", keep using the five old Home reads for this session. */
+	private boolean sidebarMissing;
+	private boolean fetching;
+	private boolean fetchAgain;
 
 	HomeView(AccountApi api, ProgressView progress, Actions actions, ChatSessions sessions, Supplier<List<Scenarios.Prompt>> livePrompts)
 	{
@@ -140,23 +144,62 @@ class HomeView extends JPanel
 		render();
 	}
 
-	/** Called when Home is shown: redraw if the chat card changed meanwhile, and refetch if stale. */
+	/** Called when Home is shown: redraw if the chat card changed meanwhile. The sidebar fetches when the panel is open. */
 	void onShown()
 	{
 		if (!chatCardKey().equals(renderedChatKey))
 		{
 			render();
 		}
-		if (System.currentTimeMillis() - lastFetch > REFRESH_AFTER_MS)
-		{
-			refresh();
-		}
 	}
 
-	/** Refetch the overview (also feeding the Progress page) and today's activity. */
+	boolean stale()
+	{
+		return System.currentTimeMillis() - lastFetch > REFRESH_AFTER_MS;
+	}
+
+	/** Refetch Home: one /api/sidebar read when the server has it, otherwise the five older endpoints. */
 	void refresh()
 	{
+		if (fetching)
+		{
+			fetchAgain = true;
+			return;
+		}
+		fetching = true;
 		lastFetch = System.currentTimeMillis();
+		if (sidebarMissing)
+		{
+			refreshSeparately();
+			return;
+		}
+		api.sidebar(result -> SwingUtilities.invokeLater(() ->
+		{
+			if (SyncPolicy.combinedSidebar(result.json))
+			{
+				applySidebar(result.json);
+				fetchFinished();
+			}
+			else if (SyncPolicy.sidebarEndpointMissing(result.status, result.error))
+			{
+				sidebarMissing = true;
+				refreshSeparately();
+			}
+			else
+			{
+				overview = result.json;
+				overviewError = result.error;
+				lastFetch = 0;
+				progress.showMessage(result.error);
+				render();
+				fetchFinished();
+			}
+		}));
+	}
+
+	/** Older servers have no /api/sidebar: keep the five Home reads those plugins already make. */
+	private void refreshSeparately()
+	{
 		api.overview(result -> SwingUtilities.invokeLater(() ->
 		{
 			overview = result.json;
@@ -171,6 +214,7 @@ class HomeView extends JPanel
 				progress.showMessage(result.error);
 			}
 			render();
+			fetchFinished();
 		}));
 		api.activity("day", 0, result -> SwingUtilities.invokeLater(() ->
 		{
@@ -188,6 +232,45 @@ class HomeView extends JPanel
 			render();
 		}));
 		plan.refresh();
+	}
+
+	private void fetchFinished()
+	{
+		fetching = false;
+		if (fetchAgain)
+		{
+			fetchAgain = false;
+			refresh();
+		}
+	}
+
+	/** Apply a /api/sidebar reply: the same shapes as the five separate Home endpoints. */
+	private void applySidebar(JsonObject body)
+	{
+		overview = body.has("overview") && body.get("overview").isJsonObject() ? body.getAsJsonObject("overview") : null;
+		overviewError = overview == null ? "Couldn't read the server's reply." : null;
+		if (overview != null)
+		{
+			progress.show(overview);
+		}
+		else
+		{
+			lastFetch = 0;
+			progress.showMessage(overviewError);
+		}
+		today = body.has("activity") && body.get("activity").isJsonObject() ? body.getAsJsonObject("activity") : today;
+		now = body.has("now") && body.get("now").isJsonObject() ? body.getAsJsonObject("now") : now;
+		JsonObject prompts = body.has("prompts") && body.get("prompts").isJsonObject() ? body.getAsJsonObject("prompts") : null;
+		noticed = prompts != null && prompts.has("prompts") ? prompts.getAsJsonArray("prompts") : null;
+		if (body.has("plan") && body.get("plan").isJsonObject())
+		{
+			plan.show(body.getAsJsonObject("plan"), null);
+		}
+		else
+		{
+			plan.refresh();
+		}
+		render();
 	}
 
 	PlanView planView()

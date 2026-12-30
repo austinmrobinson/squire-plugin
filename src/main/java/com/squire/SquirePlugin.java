@@ -92,14 +92,8 @@ public class SquirePlugin extends Plugin
 	private static final int MAX_PENDING_ACTIVITY = 10_000;
 	// Wait a couple of ticks after login so varps/varbits are populated before reading quests/diaries
 	private static final int PROGRESS_READ_DELAY_TICKS = 3;
-	/** At least this long between syncs, so a burst of changes goes in one request (2 ticks, 1.2s). */
-	private static final int MIN_SYNC_GAP_TICKS = 2;
-	/** Sync the profile (world, levels) at least this often even when nothing else changes (5 minutes). */
-	private static final int HEARTBEAT_TICKS = 500;
 	/** The server regenerates ACCOUNT.md on request; ask at most this often. */
 	private static final long ACCOUNT_MD_EVERY_MS = 60_000;
-	/** Home and Activity reload after a sync at most this often, unless something notable happened. */
-	private static final long REFRESH_EVERY_MS = 15_000;
 
 	private static final Map<Integer, String> CONTAINERS = Map.of(
 		InventoryID.INV, "inventory",
@@ -395,6 +389,8 @@ public class SquirePlugin extends Plugin
 			actions -> new HomeView(api, progressView, actions, sessions, () -> livePrompts),
 			progressView, activityView, sessions, panel, config.panelWidth(),
 			w -> configManager.setConfiguration(SquireConfig.GROUP, "panelWidth", w));
+		sidebar.setCommunityBanner(!config.communityBannerDismissed(), () ->
+			configManager.setConfiguration(SquireConfig.GROUP, "communityBannerDismissed", true));
 		models.refresh(options -> SwingUtilities.invokeLater(() -> sessions.forEachView(ChatView::refreshModelLabel)));
 		// When Squire saves a plan in chat, Home and the Plan page reload it; the reply links to the page
 		ChatTrace.planSaved = () -> sidebar.home().planView().refresh();
@@ -747,9 +743,9 @@ public class SquirePlugin extends Plugin
 			updateChathead();
 		}
 
-		// Changes sync as they happen: notable ones on the next tick, routine ones (XP drops, inventory) batched for
-		// the configured delay. A heartbeat keeps the profile fresh when nothing changes.
-		int routineTicks = Math.max(1, (int) Math.ceil(config.syncDelay() / 0.6));
+		// Changes sync as they happen: notable ones after a short gap, routine ones (XP drops, inventory) batched
+		// for the configured delay. A heartbeat keeps the profile fresh when nothing changes.
+		int routineTicks = SyncPolicy.routineDelayTicks(config.syncDelay());
 		int waited;
 		boolean urgent;
 		synchronized (lock)
@@ -761,16 +757,15 @@ public class SquirePlugin extends Plugin
 			waited = dirtyTicks;
 			urgent = urgentChange;
 		}
-		boolean due = ticksSinceLogin == PROGRESS_READ_DELAY_TICKS || syncSoon || ticksSinceSync >= HEARTBEAT_TICKS
-			|| (waited >= 0 && ticksSinceSync >= MIN_SYNC_GAP_TICKS && (urgent || waited >= routineTicks));
-		if (due && ticksSinceLogin >= PROGRESS_READ_DELAY_TICKS && sync())
+		if (SyncPolicy.syncDue(ticksSinceLogin, PROGRESS_READ_DELAY_TICKS, syncSoon, ticksSinceSync, waited, urgent, routineTicks)
+			&& sync())
 		{
 			ticksSinceSync = 0;
 			syncSoon = false;
 		}
 	}
 
-	/** Note that something changed; urgent changes sync on the next tick, others after the sync delay. */
+	/** Note that something changed; urgent changes sync after a short gap, others after the sync delay. */
 	private void markChanged(boolean urgent)
 	{
 		synchronized (lock)
@@ -2998,13 +2993,19 @@ public class SquirePlugin extends Plugin
 					{
 						writeAccountMd(response.body());
 						panel.setStatus("Last synced " + java.time.LocalTime.now().withNano(0) + summarize(payload));
-						// Syncs are frequent now; reload the pages when something notable changed, else now and then
+						// Reload Home only while the panel is open, and only when this sync changed something
 						long now = System.currentTimeMillis();
-						boolean notable = payload.containsKey("events") || payload.containsKey("killCounts") || payload.containsKey("quests");
-						if (notable || now - lastRefreshAt >= REFRESH_EVERY_MS)
+						boolean notable = SyncPolicy.notablePayload(payload);
+						boolean changed = SyncPolicy.payloadChangesSidebar(payload);
+						if (sidebar != null)
 						{
-							lastRefreshAt = now;
-							sidebar.refreshData();
+							SwingUtilities.invokeLater(() ->
+							{
+								if (sidebar.refreshAfterSync(notable, changed, now, lastRefreshAt))
+								{
+									lastRefreshAt = now;
+								}
+							});
 						}
 					}
 					else

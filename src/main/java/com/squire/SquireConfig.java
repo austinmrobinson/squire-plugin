@@ -162,17 +162,29 @@ public interface SquireConfig extends Config
 		return "";
 	}
 
-	@Range(min = 1, max = 120)
+	@Range(min = 10, max = 120)
 	@ConfigItem(
 		keyName = "syncDelay",
 		name = "Sync delay (seconds)",
 		description = "How long routine changes (XP drops, inventory) are batched before syncing. Level-ups, loot, kill counts, "
-			+ "quests, gear and bank changes sync right away, and so does anything you ask the chat.",
+			+ "quests, gear and bank changes still sync within a few seconds, and so does anything you ask the chat. "
+			+ "Routine changes wait at least 15 seconds.",
 		position = 3
 	)
 	default int syncDelay()
 	{
-		return 5;
+		return SyncPolicy.DEFAULT_SYNC_DELAY_SECONDS;
+	}
+
+	@ConfigItem(
+		keyName = "communityBannerDismissed",
+		name = "Community banner dismissed",
+		description = "Set when the Discord and GitHub invite at the top of the panel is dismissed",
+		hidden = true
+	)
+	default boolean communityBannerDismissed()
+	{
+		return false;
 	}
 
 	@ConfigItem(
